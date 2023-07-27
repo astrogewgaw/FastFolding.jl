@@ -1,0 +1,7 @@
+name = "FastFolding"
+uuid = "0d1dc9fd-4bbf-4028-9536-a59f9245d6a0"
+authors = ["Ujjwal Panda <ujjwalpanda97@gmail.com> and contributors"]
+version = "0.0.1"
+
+[compat]
+julia = "1.9"
