@@ -1,2 +1,10 @@
 [deps]
+Crunch = "81a52635-4f21-4c01-b249-9ab4117a60c1"
+FastFolding = "0d1dc9fd-4bbf-4028-9536-a59f9245d6a0"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[sources]
+Crunch = {path = "/home/upanda/codes/jl/Crunch"}
+FastFolding = {path = ".."}

@@ -3,5 +3,14 @@ version = "0.0.1"
 uuid = "0d1dc9fd-4bbf-4028-9536-a59f9245d6a0"
 authors = ["Ujjwal Panda <ujjwalpanda97@gmail.com>"]
 
+[deps]
+Crunch = "81a52635-4f21-4c01-b249-9ab4117a60c1"
+Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
+
+[sources]
+# TODO: Drop this, and add a [compat] entry, once Crunch.jl is registered.
+Crunch = {path = "/home/upanda/codes/jl/Crunch"}
+
 [compat]
-julia = "1.9"
+Statistics = "1"
+julia = "1.11"
