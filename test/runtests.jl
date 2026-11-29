@@ -7,4 +7,5 @@ using Test
     include("transform.jl")
     include("snr.jl")
     include("downsample.jl")
+    include("running_median.jl")
 end
