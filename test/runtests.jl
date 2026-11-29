@@ -9,4 +9,5 @@ using Test
     include("downsample.jl")
     include("running_median.jl")
     include("periodogram.jl")
+    include("peaks.jl")
 end
