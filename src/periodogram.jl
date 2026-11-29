@@ -7,6 +7,8 @@
 # times the last, starting from f₀ = Pmin / (τ pmin), so that each downsampled pass picks up
 # exactly where the last one left off.
 
+using Crunch: crunch!
+
 """
     Periodogram
 

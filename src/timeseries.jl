@@ -1,5 +1,7 @@
 # Preprocessing of a time series before searching it.
 
+using Statistics: mean, std
+
 """
     normalise(x)
 

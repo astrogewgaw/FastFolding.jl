@@ -4,6 +4,9 @@
 # left over after dereddening. So the detection threshold is fit as a polynomial in log f to
 # a robust estimate of the noise level, in segments of frequency.
 
+using LinearAlgebra: \
+using Statistics: median, quantile
+
 """
     Peak
 

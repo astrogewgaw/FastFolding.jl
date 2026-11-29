@@ -1,5 +1,8 @@
 # Downsampling by a real factor f is done by Crunch.jl: each output sample is the sum of the f
 # input samples it covers, with the two edge samples weighted by the fraction of them covered.
+# Both functions are re-exported.
+
+using Crunch: crunch, crunch!
 
 """
     dsvariance(N, f)
