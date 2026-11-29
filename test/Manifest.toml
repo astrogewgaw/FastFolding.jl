@@ -23,7 +23,7 @@ uuid = "81a52635-4f21-4c01-b249-9ab4117a60c1"
 version = "0.0.1"
 
 [[deps.FastFolding]]
-deps = ["Crunch", "Statistics"]
+deps = ["Crunch", "LinearAlgebra", "Statistics"]
 path = ".."
 uuid = "0d1dc9fd-4bbf-4028-9536-a59f9245d6a0"
 version = "0.0.1"
