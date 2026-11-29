@@ -42,13 +42,16 @@ function snr!(S::AbstractVector, y::AbstractVector, ws, σ::Real, C::AbstractVec
     wmax = maximum(ws)
     o = firstindex(y) - 1
     # C[i + 1] = y[1] + … + y[i], with y continued periodically, so that C[i + w] - C[i] is the
-    # sum of the w bins starting at bin i.
+    # sum of the w bins starting at bin i. Past the end of y, C just repeats itself plus Σ.
     @inbounds begin
         C[1] = 0
-        for i ∈ 1:p+wmax
-            C[i+1] = C[i] + y[o+mod1(i, p)]
+        for i ∈ 1:p
+            C[i+1] = C[i] + y[o+i]
         end
         Σ = C[p+1]
+        for i ∈ p+1:p+wmax
+            C[i+1] = C[i-p+1] + Σ
+        end
         for (j, w) ∈ zip(eachindex(S), ws)
             h = √((p - w) / (p * w))
             b = w * h / (p - w)

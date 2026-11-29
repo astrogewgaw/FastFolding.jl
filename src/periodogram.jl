@@ -71,6 +71,37 @@ function plan(N, τ, Pmin, Pmax, pmin, pmax)
 end
 
 """
+    search!(P, pₒ, S, buffers, x, τ, f, ps, ws, k₀)
+
+Do one pass of the FFA search: downsample `x` by `f`, and for each `(p, m, mₑ)` in `ps`, fold
+into `p` bins and write the periods, bins and S/N of the first `mₑ` shifts to the outputs,
+from index `k₀ + 1`.
+"""
+function search!(P, pₒ, S, buffers, x, τ, f, ps, ws, k₀)
+    ybuf, Ybuf, Bbuf, C = buffers
+    N = length(x)
+    n = floor(Int, N / f)
+    y = view(ybuf, 1:n)
+    f == 1 ? copyto!(y, view(x, firstindex(x):firstindex(x)+n-1)) : crunch!(y, x, f)
+    σ²ₛ = dsvariance(N, f)
+    τₛ = f * τ
+    k = k₀
+    for (p, m, mₑ) ∈ ps
+        X = reshape(view(ybuf, 1:m*p), p, m)
+        Y = reshape(view(Ybuf, 1:m*p), p, m)
+        B = reshape(view(Bbuf, 1:m*p), p, m)
+        ffa!(Y, X, B)
+        σ = √(m * σ²ₛ)
+        for s ∈ 0:mₑ-1
+            k += 1
+            P[k] = τₛ * p^2 / (p - s / (m - 1))
+            pₒ[k] = p
+            snr!(view(S, k, :), view(Y, :, s + 1), ws, σ, C)
+        end
+    end
+end
+
+"""
     periodogram(x, τ; Pmin = 1.0, Pmax = 30.0, pmin = 240, pmax = 260, ws = widths(pmin))
 
 The FFA periodogram of the time series `x`, sampled every `τ` seconds, over the trial
@@ -105,25 +136,23 @@ function periodogram(
     pₒ = Vector{Int}(undef, nP)
     S = Matrix{T}(undef, nP, length(ws))
 
-    Ybuf = Vector{T}(undef, N)
-    Bbuf = Vector{T}(undef, N)
-    C = Vector{T}(undef, Int(pmax) + Int(maximum(ws)) + 1)
-    k = 0
-    for (f, ps) ∈ passes
-        y = f == 1 ? Vector{T}(x) : crunch(x, f)
-        σ²ₛ = dsvariance(N, f)
-        τₛ = f * τ
-        for (p, m, mₑ) ∈ ps
-            X = reshape(view(y, 1:m*p), p, m)
-            Y = reshape(view(Ybuf, 1:m*p), p, m)
-            B = reshape(view(Bbuf, 1:m*p), p, m)
-            ffa!(Y, X, B)
-            σ = √(m * σ²ₛ)
-            for s ∈ 0:mₑ-1
-                k += 1
-                P[k] = τₛ * p^2 / (p - s / (m - 1))
-                pₒ[k] = p
-                snr!(view(S, k, :), view(Y, :, s + 1), ws, σ, C)
+    # The passes are independent of each other, so each one is a task, which takes its scratch
+    # space from a shared pool and writes to its own slice of the outputs. The passes shrink
+    # geometrically, so the first (and largest) few set the pace.
+    n₀ = floor(Int, N / first(first(passes)))
+    nC = Int(pmax) + Int(maximum(ws)) + 1
+    pool = Channel{NTuple{4,Vector{T}}}(Threads.nthreads())
+    for _ ∈ 1:Threads.nthreads()
+        put!(pool, (Vector{T}(undef, n₀), Vector{T}(undef, n₀), Vector{T}(undef, n₀), Vector{T}(undef, nC)))
+    end
+    k₀ = cumsum([0; [sum(last, ps; init = 0) for (_, ps) ∈ passes]])
+    @sync for (i, (f, ps)) ∈ enumerate(passes)
+        Threads.@spawn begin
+            buffers = take!(pool)
+            try
+                search!(P, pₒ, S, buffers, x, τ, f, ps, ws, k₀[i])
+            finally
+                put!(pool, buffers)
             end
         end
     end
