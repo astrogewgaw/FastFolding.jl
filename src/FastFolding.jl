@@ -1,7 +1,7 @@
 module FastFolding
 
 using Crunch: crunch, crunch!
-using Statistics: mean, median, std
+using Statistics: mean, std
 
 export ffa, ffa!, ffaprd, ffafreq
 export widths, snr, snr!

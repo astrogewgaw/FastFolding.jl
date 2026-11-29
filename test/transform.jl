@@ -3,7 +3,7 @@ fold(X, shift) = sum(circshift(X[:, j], -shift(j)) for j ∈ axes(X, 2))
 
 """The effective shift of period j in output column s + 1: where a delta in bin 1 ends up."""
 function effshift(Y, p)
-    i = findfirst(!iszero, Y)
+    i = something(findfirst(!iszero, Y))
     mod(1 - i, p)
 end
 
@@ -14,7 +14,7 @@ end
         for m ∈ (1, 2, 3, 5, 8, 13, 64, 100), p ∈ (7, 64)
             X = randn(rng, p, m)
             Y = ffa(X)
-            @test Y[:, 1] ≈ fold(X, j -> 0)
+            @test Y[:, 1] ≈ fold(X, _ -> 0)
             m > 1 && @test Y[:, m] ≈ fold(X, j -> j - 1)
         end
     end

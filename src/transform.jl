@@ -54,7 +54,7 @@ scratch space. None of the three may alias. `X` is not modified. Nothing is allo
 """
 function ffa!(Y::AbstractMatrix, X::AbstractMatrix, B::AbstractMatrix)
     size(Y) == size(X) == size(B) || throw(DimensionMismatch("Y, X and B must all be p × m."))
-    p, m = size(X)
+    m = size(X, 2)
     if m == 1
         copyto!(Y, X)
     elseif m == 2
