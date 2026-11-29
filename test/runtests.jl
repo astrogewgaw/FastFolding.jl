@@ -8,4 +8,5 @@ using Test
     include("snr.jl")
     include("downsample.jl")
     include("running_median.jl")
+    include("periodogram.jl")
 end
