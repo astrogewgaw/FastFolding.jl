@@ -2,6 +2,7 @@ using FastFolding
 using Random
 using Statistics
 using Test
+using TimeDomainData
 
 @testset "FastFolding.jl" begin
     include("transform.jl")
@@ -10,4 +11,5 @@ using Test
     include("running_median.jl")
     include("periodogram.jl")
     include("peaks.jl")
+    include("timedomain.jl")
 end
