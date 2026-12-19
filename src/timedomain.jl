@@ -1,4 +1,4 @@
-# Methods on TimeDomainData's `TimeSeries`, which carries its own sampling time,
+# Methods on TimeDomainRadioData's `TimeSeries`, which carries its own sampling time,
 # so `τ` need not be passed. Preprocessing returns a `TimeSeries` with the same
 # metadata. (`crunch(::TimeSeries, f)` comes from Crunch.jl.)
 

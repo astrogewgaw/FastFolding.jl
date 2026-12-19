@@ -7,15 +7,15 @@ authors = ["Ujjwal Panda <ujjwalpanda97@gmail.com>"]
 Crunch = "81a52635-4f21-4c01-b249-9ab4117a60c1"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
-TimeDomainData = "05de5e89-5509-4d12-b219-f9b67abd371d"
+TimeDomainRadioData = "05de5e89-5509-4d12-b219-f9b67abd371d"
 
 [sources]
-TimeDomainData = {path = "../TimeDomainData"}
+TimeDomainRadioData = {path = "../TimeDomainRadioData"}
 # TODO: Drop this, and add a [compat] entry, once Crunch.jl is registered.
 Crunch = {path = "/home/upanda/codes/jl/Crunch"}
 
 [compat]
 LinearAlgebra = "1"
 Statistics = "1"
-TimeDomainData = "0.1"
+TimeDomainRadioData = "0.1"
 julia = "1.10"

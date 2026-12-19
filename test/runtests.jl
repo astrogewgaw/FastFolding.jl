@@ -2,7 +2,7 @@ using FastFolding
 using Random
 using Statistics
 using Test
-using TimeDomainData
+using TimeDomainRadioData
 
 @testset "FastFolding.jl" begin
     include("transform.jl")

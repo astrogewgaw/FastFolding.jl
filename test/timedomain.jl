@@ -1,4 +1,4 @@
-@testset "TimeDomainData" begin
+@testset "TimeDomainRadioData" begin
     rng = Xoshiro(1846)
     τ, N = 1e-3, 10_000
     P, A = 1.2345, 2.0

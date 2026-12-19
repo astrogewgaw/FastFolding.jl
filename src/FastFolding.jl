@@ -1,6 +1,6 @@
 module FastFolding
 
-using TimeDomainData: TimeSeries, sampletime, withdata
+using TimeDomainRadioData: TimeSeries, sampletime, withdata
 
 export Peak, Periodogram, cluster1d, clusterpeaks, crunch, crunch!, deredden, dsvariance, fastrunmed, ffa, ffa!, ffafreq, ffaprd, ffasearch, findpeaks, flagharmonics, frequencies, harmonic, normalise, periodogram, runmed, snr, snr!, tobs, widths
 
