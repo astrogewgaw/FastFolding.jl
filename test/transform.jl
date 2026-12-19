@@ -1,17 +1,19 @@
 """Fold X with an exact, integer shift of `shift(j)` bins for period j (1-based)."""
-fold(X, shift) = sum(circshift(X[:, j], -shift(j)) for j ∈ axes(X, 2))
+fold(X, shift) = sum(circshift(X[:, j], -shift(j)) for j in axes(X, 2))
 
-"""The effective shift of period j in output column s + 1: where a delta in bin 1 ends up."""
+"""
+The effective shift of period j in output column s + 1: where a delta in bin 1 ends up.
+"""
 function effshift(Y, p)
     i = something(findfirst(!iszero, Y))
-    mod(1 - i, p)
+    return mod(1 - i, p)
 end
 
 @testset "Transform" begin
     rng = Xoshiro(2020)
 
     @testset "Extreme shifts are exact" begin
-        for m ∈ (1, 2, 3, 5, 8, 13, 64, 100), p ∈ (7, 64)
+        for m in (1, 2, 3, 5, 8, 13, 64, 100), p in (7, 64)
             X = randn(rng, p, m)
             Y = ffa(X)
             @test Y[:, 1] ≈ fold(X, _ -> 0)
@@ -21,15 +23,17 @@ end
 
     @testset "Shifts track the linear drift" begin
         # Each merge rounds the shift by at most half a bin.
-        for m ∈ (3, 4, 5, 7, 8, 13, 16, 31, 64, 100, 128)
+        for m in (3, 4, 5, 7, 8, 13, 16, 31, 64, 100, 128)
             p = 2m
             worst = 0.0
-            for j ∈ 1:m
+            for j in 1:m
                 X = zeros(p, m)
                 X[1, j] = 1
                 Y = ffa(X)
-                for s ∈ 0:m-1
-                    worst = max(worst, abs(effshift(Y[:, s+1], p) - (j - 1) * s / (m - 1)))
+                for s in 0:(m - 1)
+                    worst = max(
+                        worst, abs(effshift(Y[:, s + 1], p) - (j - 1) * s / (m - 1))
+                    )
                 end
             end
             @test worst ≤ ceil(log2(m)) / 2
@@ -37,7 +41,7 @@ end
     end
 
     @testset "Each output is a full fold" begin
-        for m ∈ (2, 9, 32), p ∈ (5, 32)
+        for m in (2, 9, 32), p in (5, 32)
             X = randn(rng, p, m)
             Y = ffa(X)
             @test vec(sum(Y; dims = 1)) ≈ fill(sum(X), m)
@@ -58,12 +62,13 @@ end
         p, m, s₀ = 50, 32, 12
         P = p + s₀ / (m - 1)
         x = zeros(p * m)
-        for k ∈ 0:m-1
-            x[1+round(Int, k * P)%length(x)] = 1
+        for k in 0:(m - 1)
+            x[1 + round(Int, k * P) % length(x)] = 1
         end
         Y = ffa(x, p)
         @test argmax(vec(maximum(Y; dims = 1))) == s₀ + 1
-        # The FFA rounds shifts per merge, not per period, so a few pulses may land one bin off.
+        # The FFA rounds shifts per merge, not per period, so a few pulses may land one bin
+        # off.
         @test maximum(Y) ≥ 0.8m
     end
 
@@ -78,8 +83,8 @@ end
     end
 
     @testset "Trial periods" begin
-        @test ffaprd(5, 10) ≈ [100 / (10 - s / 4) for s ∈ 0:4]
-        @test ffaprd(5, 10, 1e-3) ≈ 1e-3 .* ffaprd(5, 10)
+        @test ffaprd(5, 10) ≈ [100 / (10 - s / 4) for s in 0:4]
+        @test ffaprd(5, 10, 1.0e-3) ≈ 1.0e-3 .* ffaprd(5, 10)
         @test ffafreq(5, 10, 0.5) ≈ inv.(ffaprd(5, 10, 0.5))
         @test issorted(ffaprd(100, 240))
     end

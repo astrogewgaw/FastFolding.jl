@@ -14,10 +14,15 @@ normalise(ts::TimeSeries) = withdata(ts, normalise(parent(ts)))
 
 `ts` with its red noise removed, as `deredden(x, τ)`.
 """
-deredden(ts::TimeSeries; kw...) = withdata(ts, deredden(parent(ts), sampletime(ts); kw...))
+function deredden(ts::TimeSeries; kw...)
+    return withdata(ts, deredden(parent(ts), sampletime(ts); kw...))
+end
 
 """
-    periodogram(ts::TimeSeries; Pmin = 1.0, Pmax = 30.0, pmin = 240, pmax = 260, ws = widths(pmin))
+    periodogram(
+        ts::TimeSeries; Pmin = 1.0, Pmax = 30.0, pmin = 240, pmax = 260,
+        ws = widths(pmin)
+    )
 
 The FFA periodogram of `ts`, as `periodogram(x, τ)`.
 """
@@ -31,5 +36,5 @@ preprocessed time series, with the metadata of `ts`, and its periodogram.
 """
 function ffasearch(ts::TimeSeries; kw...)
     x, pg = ffasearch(parent(ts), sampletime(ts); kw...)
-    withdata(ts, x), pg
+    return withdata(ts, x), pg
 end

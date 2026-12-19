@@ -9,12 +9,12 @@ function cluster1d(x::AbstractVector{<:Real}, r::Real; sorted::Bool = false)
     r ≥ 0 || throw(ArgumentError("r = $r must be ≥ 0."))
     ι = sorted ? collect(eachindex(x)) : sortperm(x)
     clusters = Vector{Int}[]
-    for (k, i) ∈ enumerate(ι)
-        if k == 1 || x[i] - x[ι[k-1]] > r
+    for (k, i) in enumerate(ι)
+        if k == 1 || x[i] - x[ι[k - 1]] > r
             push!(clusters, [i])
         else
             push!(last(clusters), i)
         end
     end
-    clusters
+    return clusters
 end

@@ -1,13 +1,15 @@
-"""A boxcar pulse train of amplitude A, period P₀ and duty cycle δ, in unit Gaussian noise."""
+"""
+A boxcar pulse train of amplitude A, period P₀ and duty cycle δ, in unit Gaussian noise.
+"""
 function pulsar(rng, N, τ; P₀ = 1.234, δ = 0.02, A = 0.2)
-    ϕ = mod.((0:N-1) .* τ ./ P₀, 1)
+    ϕ = mod.((0:(N - 1)) .* τ ./ P₀, 1)
     on = ϕ .< δ
-    randn(rng, N) .+ A .* on, A * √(count(on) * (1 - δ))
+    return randn(rng, N) .+ A .* on, A * √(count(on) * (1 - δ))
 end
 
 @testset "Periodogram" begin
     rng = Xoshiro(2020)
-    τ, N = 1e-3, 2^18
+    τ, N = 1.0e-3, 2^18
 
     @testset "Structure" begin
         x = randn(rng, N)
@@ -42,18 +44,19 @@ end
     @testset "Against a direct computation" begin
         x = randn(rng, N)
         pg = periodogram(x, τ; Pmin = 1.0, Pmax = 2.0)
-        for k ∈ (1, 1000, length(pg) ÷ 2, length(pg))
+        for k in (1, 1000, length(pg) ÷ 2, length(pg))
             # Recover the pass and the shift from the period, and redo it by hand.
             p = pg.p[k]
             found = false
-            for fᵢ ∈ (1.0 / (τ * 240)) .* (261 / 240) .^ (0:20)
+            for fᵢ in (1.0 / (τ * 240)) .* (261 / 240) .^ (0:20)
                 y = crunch(x, fᵢ)
                 m = length(y) ÷ p
                 m < 2 && continue
                 Y = ffa(y, p)
-                for s ∈ 0:m-1
+                for s in 0:(m - 1)
                     if fᵢ * τ * p^2 / (p - s / (m - 1)) ≈ pg.P[k]
-                        @test pg.S[k, :] ≈ snr(Y[:, s+1], pg.ws, √(m * dsvariance(N, fᵢ)))
+                        @test pg.S[k, :] ≈
+                            snr(Y[:, s + 1], pg.ws, √(m * dsvariance(N, fᵢ)))
                         found = true
                         break
                     end
@@ -67,7 +70,7 @@ end
     @testset "Noise calibration" begin
         # For one-bin boxcars, the S/N of a noise profile is the largest of p unit normals.
         _, pg = ffasearch(randn(rng, N), τ; Pmin = 1.0, Pmax = 3.0)
-        expected = median([maximum(randn(rng, 240)) for _ ∈ 1:20_000])
+        expected = median([maximum(randn(rng, 240)) for _ in 1:20_000])
         @test median(pg.S[:, 1]) ≈ expected atol = 0.1
     end
 
@@ -75,7 +78,7 @@ end
         x, S₀ = pulsar(rng, 2^19, τ)
         _, pg = ffasearch(x, τ; Pmin = 1.0, Pmax = 4.0)
         k, j = Tuple(argmax(pg.S))
-        @test pg.P[k] ≈ 1.234 rtol = 1e-4
+        @test pg.P[k] ≈ 1.234 rtol = 1.0e-4
         @test 0.8S₀ < pg.S[k, j] < 1.1S₀
         @test pg.ws[j] / pg.p[k] ≈ 0.02 atol = 0.015
     end
@@ -84,9 +87,13 @@ end
         x = randn(rng, 10_000)
         @test_throws ArgumentError periodogram(x, 0; Pmin = 1.0, Pmax = 2.0)
         @test_throws ArgumentError periodogram(x, τ; Pmin = 2.0, Pmax = 1.0)
-        @test_throws ArgumentError periodogram(x, τ; Pmin = 0.1, Pmax = 1.0)     # Pmin < pmin τ.
-        @test_throws ArgumentError periodogram(x, τ; Pmin = 1.0, Pmax = 20.0)    # Pmax > N τ.
-        @test_throws ArgumentError periodogram(x, τ; Pmin = 1.0, Pmax = 2.0, pmin = 300, pmax = 200)
+        # Pmin < pmin τ.
+        @test_throws ArgumentError periodogram(x, τ; Pmin = 0.1, Pmax = 1.0)
+        # Pmax > N τ.
+        @test_throws ArgumentError periodogram(x, τ; Pmin = 1.0, Pmax = 20.0)
+        @test_throws ArgumentError periodogram(
+            x, τ; Pmin = 1.0, Pmax = 2.0, pmin = 300, pmax = 200
+        )
         @test_throws ArgumentError periodogram(x, τ; Pmin = 1.0, Pmax = 2.0, ws = [240])
     end
 end

@@ -1,10 +1,12 @@
-"""Brute force: the best dot product with the unit-norm, zero-mean boxcar template, over phase."""
+"""
+Brute force: the best dot product with the unit-norm, zero-mean boxcar template, over phase.
+"""
 function bruteforce(y, w, σ)
     p = length(y)
     h = √((p - w) / (p * w))
     b = w * h / (p - w)
-    t = [i ≤ w ? h : -b for i ∈ 1:p]
-    maximum(sum(circshift(t, k) .* y) for k ∈ 0:p-1) / σ
+    t = [i ≤ w ? h : -b for i in 1:p]
+    return maximum(sum(circshift(t, k) .* y) for k in 0:(p - 1)) / σ
 end
 
 @testset "S/N" begin
@@ -20,7 +22,7 @@ end
     end
 
     @testset "Template" begin
-        for p ∈ (16, 100, 241), w ∈ (1, 3, 7, 15)
+        for p in (16, 100, 241), w in (1, 3, 7, 15)
             h = √((p - w) / (p * w))
             b = w * h / (p - w)
             @test w * h ≈ (p - w) * b                    # Zero mean.
@@ -29,7 +31,7 @@ end
     end
 
     @testset "Boxcar pulses" begin
-        for p ∈ (32, 100, 250), w ∈ (1, 2, 5, 13)
+        for p in (32, 100, 250), w in (1, 2, 5, 13)
             y = zeros(p)
             y[1:w] .= 1
             h = √((p - w) / (p * w))
@@ -42,11 +44,11 @@ end
     end
 
     @testset "Against brute force" begin
-        for p ∈ (20, 64, 101)
+        for p in (20, 64, 101)
             y = randn(rng, p)
             y[5:9] .+= 2
             ws = widths(p; δmax = 0.25)
-            @test snr(y, ws, 1.7) ≈ [bruteforce(y, w, 1.7) for w ∈ ws]
+            @test snr(y, ws, 1.7) ≈ [bruteforce(y, w, 1.7) for w in ws]
         end
     end
 
@@ -64,8 +66,8 @@ end
         p, w, n = 64, 4, 20000
         h = √((p - w) / (p * w))
         b = w * h / (p - w)
-        t = [i ≤ w ? h : -b for i ∈ 1:p]
-        r = [sum(t .* randn(rng, p)) for _ ∈ 1:n]
+        t = [i ≤ w ? h : -b for i in 1:p]
+        r = [sum(t .* randn(rng, p)) for _ in 1:n]
         @test abs(mean(r)) < 0.05
         @test std(r) ≈ 1 atol = 0.03
     end

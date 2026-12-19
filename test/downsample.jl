@@ -12,7 +12,7 @@
     @testset "Against Monte Carlo" begin
         N = 400_000
         x = randn(rng, N)
-        for f ∈ (1.0, 2.0, 1.37, 2.71828, 5.123, 3.00002, 7.99999)
+        for f in (1.0, 2.0, 1.37, 2.71828, 5.123, 3.00002, 7.99999)
             y = f == 1 ? x : crunch(x, f)   # crunch needs f > 1; f = 1 leaves x as is
             @test var(y) ≈ dsvariance(N, f) rtol = 0.02
         end

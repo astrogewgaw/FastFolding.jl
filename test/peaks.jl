@@ -4,7 +4,7 @@ peak(f, S; δ = 0.02) = Peak(1 / f, f, 5, δ, 250, S, 1, 1)
 
 @testset "Peaks" begin
     rng = Xoshiro(1093)
-    τ = 1e-3
+    τ = 1.0e-3
 
     @testset "Clustering" begin
         @test cluster1d([1.0, 1.1, 5.0, 1.2, 5.05, 9.0], 0.15) == [[1, 2, 4], [3, 5], [6]]
@@ -58,28 +58,31 @@ peak(f, S; δ = 0.02) = Peak(1 / f, f, 5, δ, 250, S, 1, 1)
 
     @testset "A pulsar" begin
         N, P₀ = 2^19, 1.234
-        ϕ = mod.((0:N-1) .* τ ./ P₀, 1)
+        ϕ = mod.((0:(N - 1)) .* τ ./ P₀, 1)
         x = randn(rng, N) .+ 0.2 .* (ϕ .< 0.02)
         _, pg = ffasearch(x, τ; Pmin = 1.0, Pmax = 4.0)
         peaks = findpeaks(pg)
         @test !isempty(peaks)
         @test issorted(peaks; by = p -> p.S, rev = true)
-        @test first(peaks).P ≈ P₀ rtol = 1e-4
-        @test all(p.S > 6 for p ∈ peaks)
-        @test all(p.δ ≈ p.w / p.p for p ∈ peaks)
-        @test all(pg.S[p.iP, p.iw] == p.S for p ∈ peaks)
+        @test first(peaks).P ≈ P₀ rtol = 1.0e-4
+        @test all(p.S > 6 for p in peaks)
+        @test all(p.δ ≈ p.w / p.p for p in peaks)
+        @test all(pg.S[p.iP, p.iw] == p.S for p in peaks)
 
         T = tobs(pg)
         clusters = clusterpeaks(peaks, T)
         @test sum(length, clusters) == length(peaks)
         @test issorted(clusters; by = c -> first(c).S, rev = true)
         tops = first.(clusters)
-        @test first(tops).P ≈ P₀ rtol = 1e-4
+        @test first(tops).P ≈ P₀ rtol = 1.0e-4
         flags = flagharmonics(tops, T)
         @test isnothing(first(flags))
-        harmonics = Dict(tops[i].P => ρ for (i, flag) ∈ enumerate(flags) if !isnothing(flag) for (_, ρ) ∈ (flag,))
-        for (n, ρ) ∈ ((2, 1 // 2), (3, 1 // 3))
-            k = findfirst(P -> isapprox(P, n * P₀; rtol = 1e-3), collect(keys(harmonics)))
+        harmonics = Dict(
+            tops[i].P => ρ for (i, flag) in enumerate(flags) if !isnothing(flag) for
+                (_, ρ) in (flag,)
+        )
+        for (n, ρ) in ((2, 1 // 2), (3, 1 // 3))
+            k = findfirst(P -> isapprox(P, n * P₀; rtol = 1.0e-3), collect(keys(harmonics)))
             @test !isnothing(k)
             isnothing(k) || @test harmonics[collect(keys(harmonics))[k]] == ρ
         end

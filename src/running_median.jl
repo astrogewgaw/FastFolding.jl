@@ -18,26 +18,26 @@ function runmed(x::AbstractVector, w::Integer)
     y = Vector{T}(undef, N)
     ν = w ÷ 2
     o = firstindex(x)
-    ξ(j) = T(x[o+clamp(j, 1, N)-1]) # The edge-padded input, with 1-based j.
-    W = sort!([ξ(j) for j ∈ 1-ν:1+ν])
-    y[1] = W[ν+1]
-    @inbounds for i ∈ 2:N
+    ξ(j) = T(x[o + clamp(j, 1, N) - 1])  # The edge-padded input, with 1-based j.
+    W = sort!([ξ(j) for j in (1 - ν):(1 + ν)])
+    y[1] = W[ν + 1]
+    @inbounds for i in 2:N
         old, new = ξ(i - 1 - ν), ξ(i + ν)
         if old != new
             k = searchsortedfirst(W, old)
             W[k] = new
-            while k > 1 && W[k-1] > W[k]
-                W[k-1], W[k] = W[k], W[k-1]
+            while k > 1 && W[k - 1] > W[k]
+                W[k - 1], W[k] = W[k], W[k - 1]
                 k -= 1
             end
-            while k < w && W[k+1] < W[k]
-                W[k+1], W[k] = W[k], W[k+1]
+            while k < w && W[k + 1] < W[k]
+                W[k + 1], W[k] = W[k], W[k + 1]
                 k += 1
             end
         end
-        y[i] = W[ν+1]
+        y[i] = W[ν + 1]
     end
-    y
+    return y
 end
 
 """
@@ -48,8 +48,8 @@ Average blocks of `f` consecutive samples of `x`, dropping the last `N mod f` sa
 function scrunch(x::AbstractVector, f::Integer)
     f ≥ 1 || throw(ArgumentError("f = $f must be ≥ 1."))
     n = length(x) ÷ f
-    X = reshape(view(x, firstindex(x):firstindex(x)+n*f-1), f, n)
-    vec(sum(X; dims = 1)) ./ f
+    X = reshape(view(x, firstindex(x):(firstindex(x) + n * f - 1)), f, n)
+    return vec(sum(X; dims = 1)) ./ f
 end
 
 """
@@ -70,11 +70,12 @@ function fastrunmed(x::AbstractVector, w::Integer; nmin::Integer = 101)
     m = scrunch(x, f)
     n = length(m)
     μ = runmed(m, odd(nmin))
-    # Block k (1-based) is centred on the 0-based sample (k - 1) f + (f - 1) / 2. The ends are
+    # Block k (1-based) is centred on the 0-based sample (k - 1) f + (f - 1) / 2. The ends
+    # are
     # held constant beyond the first and last block centres.
     y = similar(μ, N)
-    for i ∈ 1:N
-        t = ((i - 1) - (f - 1) / 2) / f + 1 # The fractional block index of sample i.
+    for i in 1:N
+        t = ((i - 1) - (f - 1) / 2) / f + 1  # The fractional block index of sample i.
         if t ≤ 1
             y[i] = μ[1]
         elseif t ≥ n
@@ -82,8 +83,8 @@ function fastrunmed(x::AbstractVector, w::Integer; nmin::Integer = 101)
         else
             k = floor(Int, t)
             α = t - k
-            y[i] = (1 - α) * μ[k] + α * μ[k+1]
+            y[i] = (1 - α) * μ[k] + α * μ[k + 1]
         end
     end
-    y
+    return y
 end

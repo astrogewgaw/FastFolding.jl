@@ -1,15 +1,15 @@
 """Reference running median: the median of each window of the edge-padded input."""
 function refmed(x, w)
     N, ν = length(x), w ÷ 2
-    ξ = [x[clamp(j, 1, N)] for j ∈ 1-ν:N+ν]
-    [median(ξ[i:i+w-1]) for i ∈ 1:N]
+    ξ = [x[clamp(j, 1, N)] for j in (1 - ν):(N + ν)]
+    return [median(ξ[i:(i + w - 1)]) for i in 1:N]
 end
 
 @testset "Running median" begin
     rng = Xoshiro(497)
 
     @testset "Exact" begin
-        for N ∈ (10, 101, 1000), w ∈ (1, 3, 5, 9, 51)
+        for N in (10, 101, 1000), w in (1, 3, 5, 9, 51)
             w < N || continue
             x = randn(rng, N)
             @test runmed(x, w) == refmed(x, w)
@@ -31,18 +31,18 @@ end
         t = range(0, 1; length = 100_000)
         trend = 5 .* sin.(2π .* t)
         m = fastrunmed(trend .+ randn(rng, length(t)), 2001; nmin = 101)
-        @test maximum(abs.(m .- trend)[5000:end-5000]) < 0.2
+        @test maximum(abs.(m .- trend)[5000:(end - 5000)]) < 0.2
         @test length(m) == length(t)
     end
 
     @testset "Preprocessing" begin
         x = 3 .+ 2 .* randn(rng, 10_000)
         z = normalise(x)
-        @test mean(z) ≈ 0 atol = 1e-12
+        @test mean(z) ≈ 0 atol = 1.0e-12
         @test std(z; corrected = false) ≈ 1
-        t = (0:99_999) .* 1e-3
+        t = (0:99_999) .* 1.0e-3
         red = 10 .* sin.(2π .* t ./ 50)
-        y = deredden(red .+ randn(rng, length(t)), 1e-3; width = 2.0)
+        y = deredden(red .+ randn(rng, length(t)), 1.0e-3; width = 2.0)
         @test abs(mean(y)) < 0.05
         @test std(y) ≈ 1 rtol = 0.05
     end
