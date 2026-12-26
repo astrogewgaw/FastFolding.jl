@@ -48,7 +48,7 @@ end
             y = randn(rng, p)
             y[5:9] .+= 2
             ws = widths(p; δmax = 0.25)
-            @test snr(y, ws, 1.7) ≈ [bruteforce(y, w, 1.7) for w in ws]
+            @test snr(y, ws; σ² = 1.7^2) ≈ [bruteforce(y, w, 1.7) for w in ws]
         end
     end
 
@@ -58,7 +58,7 @@ end
         S = snr(y, ws)
         @test snr(circshift(y, 37), ws) ≈ S        # Phase.
         @test snr(y .+ 5, ws) ≈ S                  # Offset.
-        @test snr(3y, ws, 3) ≈ S                   # Scale.
+        @test snr(3y, ws; σ² = 9) ≈ S              # Scale.
     end
 
     @testset "Noise" begin
@@ -72,23 +72,59 @@ end
         @test std(r) ≈ 1 atol = 0.03
     end
 
+    @testset "Lag-1 autocorrelation" begin
+        for p in (16, 63, 240), w in (1, 2, 7, 15)
+            h = √((p - w) / (p * w))
+            b = w * h / (p - w)
+            t = [i ≤ w ? h : -b for i in 1:p]
+            A₁ = sum(t .* circshift(t, -1))
+            bx = Boxcars([w], p; σ² = 2.0, c₁ = 0.3)
+            @test only(bx.σ) ≈ √(2.0 + 2 * 0.3 * A₁)
+        end
+        @test Boxcars([1, 4], 50).σ == [1, 1]
+    end
+
+    @testset "Downsampled noise" begin
+        # Folding noise downsampled by a non-integer factor correlates adjacent bins. With
+        # the moments of dsmoments, the template's response at a fixed phase is N(0, 1).
+        p, m, n = 63, 40, 6000
+        for f in (1.37, 1.5, 1 + √2), w in (1, 4, 13)
+            N = ceil(Int, (m * p + 1) * f) + 1
+            σ², c₁ = dsmoments(N, f)
+            bx = Boxcars([w], p; σ² = m * σ², c₁ = m * c₁)
+            h = √((p - w) / (p * w))
+            b = w * h / (p - w)
+            t = [i ≤ w ? h : -b for i in 1:p]
+            r = map(1:n) do _
+                y = crunch(randn(rng, N), f)
+                sum(t .* vec(sum(reshape(y[1:(m * p)], p, m); dims = 2))) / only(bx.σ)
+            end
+            @test std(r) ≈ 1 rtol = 0.035
+        end
+    end
+
     @testset "Matrices and allocations" begin
         Y = randn(rng, 50, 7)
         ws = widths(50)
-        S = snr(Y, ws, 2)
+        S = snr(Y, ws; σ² = 4)
         @test size(S) == (7, length(ws))
-        @test S[3, :] ≈ snr(Y[:, 3], ws, 2)
+        @test S[3, :] ≈ snr(Y[:, 3], ws; σ² = 4)
+        @test snr(Y, ws; σ² = 4, c₁ = 0.5)[3, :] ≈ snr(Y[:, 3], ws; σ² = 4, c₁ = 0.5)
         out, C = zeros(length(ws)), zeros(50 + maximum(ws) + 1)
         y = Y[:, 1]
-        snr!(out, y, ws, 2, C)
-        @test (@allocated snr!(out, y, ws, 2, C)) == 0
+        bx = Boxcars(ws, 50; σ² = 4)
+        snr!(out, y, bx, C)
+        @test out ≈ snr(y, ws; σ² = 4)
+        @test (@allocated snr!(out, y, bx, C)) == 0
     end
 
     @testset "Errors" begin
         @test_throws ArgumentError snr(zeros(10), Int[])
         @test_throws ArgumentError snr(zeros(10), [0])
         @test_throws ArgumentError snr(zeros(10), [10])
-        @test_throws ArgumentError snr(zeros(10), [2], 0)
-        @test_throws ArgumentError snr(zeros(10, 2), [2], -1)
+        @test_throws ArgumentError snr(zeros(10), [2]; σ² = 0)
+        @test_throws ArgumentError snr(zeros(10), [2]; c₁ = -1)
+        @test_throws ArgumentError snr(zeros(10, 2), [2]; σ² = -1)
+        @test_throws DimensionMismatch snr!(zeros(1), zeros(11), Boxcars([2], 10), zeros(20))
     end
 end

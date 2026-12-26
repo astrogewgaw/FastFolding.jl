@@ -97,7 +97,7 @@ function search!(P, pₒ, S, buffers, x, τ, f, ps, ws, k₀)
     else
         crunch!(y, x, f)
     end
-    σ²ₛ = dsvariance(N, f)
+    σ²ₛ, c₁ₛ = dsmoments(N, f)
     τₛ = f * τ
     k = k₀
     for (p, m, mₑ) in ps
@@ -105,12 +105,13 @@ function search!(P, pₒ, S, buffers, x, τ, f, ps, ws, k₀)
         Y = reshape(view(Ybuf, 1:(m * p)), p, m)
         B = reshape(view(Bbuf, 1:(m * p)), p, m)
         ffa!(Y, X, B)
-        σ = √(m * σ²ₛ)
+        # Each profile bin sums m downsampled samples, a period apart, so independent.
+        bx = Boxcars(ws, p; σ² = m * σ²ₛ, c₁ = m * c₁ₛ)
         for s in 0:(mₑ - 1)
             k += 1
             P[k] = τₛ * p^2 / (p - s / (m - 1))
             pₒ[k] = p
-            snr!(view(S, k, :), view(Y, :, s + 1), ws, σ, C)
+            snr!(view(S, k, :), view(Y, :, s + 1), bx, C)
         end
     end
     return nothing
@@ -125,8 +126,9 @@ into
 `p ∈ pmin:pmax` bins, and the boxcar S/N is computed for each width in `ws`.
 
 The noise in `x` is taken to be white, with zero mean and unit variance (see `normalise` and
-`deredden`), so that the noise in each bin of a profile folded from `m` periods has a
-variance of `m dsvariance(N, f)`.
+`deredden`). In a profile folded from `m` periods of `x` downsampled by `f`, the noise in
+each bin then has a variance of `m σ²`, and adjacent bins a covariance of `m c₁`, where
+`(σ², c₁) = dsmoments(N, f)`.
 """
 function periodogram(
         x::AbstractVector{<:Real},

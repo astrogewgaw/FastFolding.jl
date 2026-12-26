@@ -34,7 +34,7 @@ for (peak, flag) ∈ zip(tops, flags)
 end
 ```
 
-`ffasearch` dereddens (with a running median) and normalises the time series before computing its periodogram. To do these steps yourself, use `deredden`, `normalise` and `periodogram`. The building blocks are also exported: `ffa`/`ffa!` (the FFA transform), `snr`/`snr!` (the boxcar S/N), `crunch` (downsampling by a real factor, from [**`Crunch.jl`**][crunch]), and `runmed`/`fastrunmed` (running medians). The periodogram is computed in parallel over its downsampling passes, so start Julia with several threads (e.g. `julia -t 4`) to speed it up.
+`ffasearch` dereddens (with a running median) and normalises the time series before computing its periodogram. To do these steps yourself, use `deredden`, `normalise` and `periodogram`. The building blocks are also exported: `ffa`/`ffa!` (the FFA transform), `snr`/`snr!` and `Boxcars` (the boxcar S/N), `crunch` (downsampling by a real factor, from [**`Crunch.jl`**][crunch]) and `dsmoments` (the noise moments of downsampled data), and `runmed`/`fastrunmed` (running medians). The periodogram is computed in parallel over its downsampling passes, so start Julia with several threads (e.g. `julia -t 4`) to speed it up.
 
 ## How it works
 
@@ -44,9 +44,13 @@ $$P(s) = \frac{\tau p^{2}}{p - s / (m - 1)},$$
 
 which cover $[p, p + 1)$ samples. To search for periods from $P _{\mathrm{min}}$ to $P _{\mathrm{max}}$, the time series is folded into $p \in [p _{\mathrm{min}}, p _{\mathrm{max}}]$ bins, after downsampling it by geometrically increasing factors $f = f _{0} r^{i}$, where $f _{0} = P _{\mathrm{min}} / (\tau p _{\mathrm{min}})$ and $r = (p _{\mathrm{max}} + 1) / p _{\mathrm{min}}$. Each folded profile is then matched with boxcars of $w$ bins, for widths from one bin to a duty cycle of $\delta _{\mathrm{max}}$. The template has height $h$ on the pulse and $-b$ elsewhere, with zero mean and unit norm:
 
-$$h = \sqrt{\frac{p - w}{p w}}, \qquad b = \frac{w h}{p - w}, \qquad \mathrm{S/N} = \frac{(h + b) \Delta _{\mathrm{max}} - b \Sigma}{\sigma},$$
+$$h = \sqrt{\frac{p - w}{p w}}, \qquad b = \frac{w h}{p - w}, \qquad \mathrm{S/N} = \frac{(h + b) \Delta _{\mathrm{max}} - b \Sigma}{\sigma _{w}},$$
 
-where $\Delta _{\mathrm{max}}$ is the largest sum of $w$ consecutive bins, $\Sigma$ is the sum of all bins, and $\sigma = \sqrt{m \sigma _{f}^{2}}$ is the noise in each bin, with $\sigma _{f}^{2}$ the variance of a downsampled sample (`dsvariance`). Peaks are found above a threshold fit, as a polynomial in $\log f$, to the median and spread of the S/N in segments of frequency, and harmonics are flagged by their frequency ratios and S/N.
+where $\Delta _{\mathrm{max}}$ is the largest sum of $w$ consecutive bins and $\Sigma$ is the sum of all bins. Downsampling by a non-integer factor makes adjacent samples share an input sample, so their noise is correlated. The noise in the S/N is therefore
+
+$$\sigma _{w} = \sqrt{m \left( \sigma _{f}^{2} + 2 c _{f} A _{1}(w) \right)}, \qquad A _{1}(w) = 1 - \frac{p}{w (p - w)},$$
+
+where $\sigma _{f}^{2}$ and $c _{f}$ are the variance and lag-1 covariance of a downsampled sample (`dsmoments`), and $A _{1}(w)$ is the lag-1 autocorrelation of the template, as in `riptide` v0.3.0 onwards. Peaks are found above a threshold fit, as a polynomial in $\log f$, to the median and spread of the S/N in segments of frequency, and harmonics are flagged by their frequency ratios and S/N.
 
 ## Notation
 
@@ -61,7 +65,8 @@ where $\Delta _{\mathrm{max}}$ is the largest sum of $w$ consecutive bins, $\Sig
 | $P$ | A trial period, in seconds. |
 | $w$ | A boxcar width, in bins; $\delta = w / p$ is the duty cycle. |
 | $h$, $b$ | The height and baseline of the boxcar template. |
-| $\sigma$ | The standard deviation of the noise in each profile bin. |
+| $\sigma _{f}^{2}$, $c _{f}$ | The variance and lag-1 covariance of the noise in a downsampled sample. |
+| $\sigma _{w}$ | The standard deviation of the noise in the S/N of a boxcar of width $w$. |
 | $S$ | The S/N. |
 
 ## Differences from `riptide`

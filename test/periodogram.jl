@@ -38,7 +38,7 @@ end
         # The first trial is a plain fold of the undownsampled data into 100 bins.
         m = 20_000 ÷ 100
         y = vec(sum(reshape(x[1:100m], 100, m); dims = 2))
-        @test pg.S[1, :] ≈ snr(y, pg.ws, √m)
+        @test pg.S[1, :] ≈ snr(y, pg.ws; σ² = m)
     end
 
     @testset "Against a direct computation" begin
@@ -53,10 +53,11 @@ end
                 m = length(y) ÷ p
                 m < 2 && continue
                 Y = ffa(y, p)
+                σ², c₁ = dsmoments(N, fᵢ)
                 for s in 0:(m - 1)
                     if fᵢ * τ * p^2 / (p - s / (m - 1)) ≈ pg.P[k]
                         @test pg.S[k, :] ≈
-                            snr(Y[:, s + 1], pg.ws, √(m * dsvariance(N, fᵢ)))
+                            snr(Y[:, s + 1], pg.ws; σ² = m * σ², c₁ = m * c₁)
                         found = true
                         break
                     end
