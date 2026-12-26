@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "ff6c290f109c8eea9f4c2ed28b7859a7d1571f3f"
+project_hash = "d80a780d5edb0c799764c98e6b3b319f8c771f5d"
 
 [[deps.Artifacts]]
 uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
@@ -21,7 +21,7 @@ version = "1.5.5+2"
 deps = ["TimeDomainRadioData"]
 path = "/home/upanda/codes/jl/Crunch"
 uuid = "81a52635-4f21-4c01-b249-9ab4117a60c1"
-version = "0.0.2"
+version = "0.1.0"
 
 [[deps.FastFolding]]
 deps = ["Crunch", "LinearAlgebra", "Statistics", "TimeDomainRadioData"]
