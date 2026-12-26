@@ -9,6 +9,7 @@ export Peak, Periodogram, cluster1d, clusterpeaks, crunch, crunch!, deredden, ds
 export fastrunmed, ffa, ffa!, ffafreq, ffaprd, ffasearch, findpeaks, flagharmonics
 export frequencies, harmonic, normalise, periodogram, runmed, snr, snr!, tobs, widths
 
+include("fractions.jl")
 include("transform.jl")
 include("snr.jl")
 include("downsample.jl")
