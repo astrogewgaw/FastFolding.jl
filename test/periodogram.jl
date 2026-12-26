@@ -41,6 +41,24 @@ end
         @test pg.S[1, :] ≈ snr(y, pg.ws; σ² = m)
     end
 
+    @testset "Single-period folds" begin
+        # Periods longer than half the data fit only once, as a plain chunk of the
+        # downsampled data, with a trial period of exactly p downsampled samples.
+        x = randn(rng, 20_000)
+        pg = periodogram(x, τ; Pmin = 0.1, Pmax = 15.0, pmin = 100, pmax = 120)
+        @test issorted(pg.P)
+        @test pg.P[end] ≤ 15.0
+        ks = findall(pg.P .> tobs(pg) / 2)
+        @test !isempty(ks)
+        for k in ks
+            p = pg.p[k]
+            f = pg.P[k] / (τ * p)
+            @test floor(Int, 20_000 / f) < 2p
+            σ², c₁ = dsmoments(20_000, f)
+            @test pg.S[k, :] ≈ snr(crunch(x, f)[1:p], pg.ws; σ², c₁)
+        end
+    end
+
     @testset "Against a direct computation" begin
         x = randn(rng, N)
         pg = periodogram(x, τ; Pmin = 1.0, Pmax = 2.0)

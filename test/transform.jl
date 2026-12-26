@@ -87,13 +87,15 @@ end
         @test ffaprd(5, 10, 1.0e-3) ≈ 1.0e-3 .* ffaprd(5, 10)
         @test ffafreq(5, 10, 0.5) ≈ inv.(ffaprd(5, 10, 0.5))
         @test issorted(ffaprd(100, 240))
+        @test ffaprd(1, 10) == [10]
+        @test ffaprd(1, 10, 0.5) == [5]
     end
 
     @testset "Errors" begin
         @test_throws DimensionMismatch ffa!(zeros(3, 4), zeros(3, 4), zeros(3, 5))
         @test_throws ArgumentError ffa(zeros(10), 0)
         @test_throws ArgumentError ffa(zeros(10), 11)
-        @test_throws ArgumentError ffaprd(1, 10)
+        @test_throws ArgumentError ffaprd(0, 10)
         @test_throws ArgumentError ffaprd(5, 1)
         @test_throws ArgumentError ffaprd(5, 10, 0)
     end

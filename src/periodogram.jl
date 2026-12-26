@@ -68,10 +68,15 @@ function plan(N, τ, Pmin, Pmax, pmin, pmax)
         for p in pmin:min(pmax, n, floor(Int, Pₛ))
             m = n ÷ p
             # The shift s gives a period of p² / (p - s / (m - 1)), so this only keeps
-            # shifts
-            # with periods below both the next number of bins and the longest period.
+            # shifts with periods below both the next number of bins and the longest period.
+            # A single period (when the data are shorter than two periods) only has the
+            # period p, as in riptide v0.3.2 onwards.
             Pc = min(Pₛ, p + 1)
-            mₑ = m < 2 ? 0 : clamp(ceil(Int, p * (m - 1) * (1 - p / Pc)), 0, m)
+            mₑ = if m == 1
+                p < Pc ? 1 : 0
+            else
+                clamp(ceil(Int, p * (m - 1) * (1 - p / Pc)), 0, m)
+            end
             mₑ > 0 && push!(ps, (p, m, mₑ))
         end
         push!(passes, (f, ps))
@@ -109,7 +114,7 @@ function search!(P, pₒ, S, buffers, x, τ, f, ps, ws, k₀)
         bx = Boxcars(ws, p; σ² = m * σ²ₛ, c₁ = m * c₁ₛ)
         for s in 0:(mₑ - 1)
             k += 1
-            P[k] = τₛ * p^2 / (p - s / (m - 1))
+            P[k] = τₛ * trialperiod(m, p, s)
             pₒ[k] = p
             snr!(view(S, k, :), view(Y, :, s + 1), bx, C)
         end

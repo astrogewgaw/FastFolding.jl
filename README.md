@@ -14,7 +14,7 @@
 
 <div align="justify">
 
-This package searches time series for periodic signals, such as pulsars, with the **Fast Folding Algorithm** (FFA). It is a Julia port of [**`riptide`**][riptide], and follows [**Morello et al. (2020)**][paper], MNRAS 497, 4654. The variable names in the code follow the notation of the paper wherever possible. The package works on time series in memory: reading data from files is left to packages like [**`PRESTOFiles.jl`**][prestofiles] and [**`SIGPROCFiles.jl`**][sigprocfiles].
+This package searches time series for periodic signals, such as pulsars, with the **Fast Folding Algorithm** (FFA). It is a Julia port of [**`riptide`**][riptide] (up to v0.3.2), and follows [**Morello et al. (2020)**][paper], MNRAS 497, 4654. The variable names in the code follow the notation of the paper wherever possible. The package works on time series in memory: reading data from files is left to packages like [**`PRESTOFiles.jl`**][prestofiles] and [**`SIGPROCFiles.jl`**][sigprocfiles].
 
 ## Usage
 
@@ -42,7 +42,7 @@ The FFA folds a time series of $N$ samples into $m = \lfloor N / p \rfloor$ peri
 
 $$P(s) = \frac{\tau p^{2}}{p - s / (m - 1)},$$
 
-which cover $[p, p + 1)$ samples. To search for periods from $P _{\mathrm{min}}$ to $P _{\mathrm{max}}$, the time series is folded into $p \in [p _{\mathrm{min}}, p _{\mathrm{max}}]$ bins, after downsampling it by geometrically increasing factors $f = f _{0} r^{i}$, where $f _{0} = P _{\mathrm{min}} / (\tau p _{\mathrm{min}})$ and $r = (p _{\mathrm{max}} + 1) / p _{\mathrm{min}}$. Each folded profile is then matched with boxcars of $w$ bins, for widths from one bin to a duty cycle of $\delta _{\mathrm{max}}$. The template has height $h$ on the pulse and $-b$ elsewhere, with zero mean and unit norm:
+which cover $[p, p + 1)$ samples. When the data hold only one period ($m = 1$), the single fold is a trial at exactly $p$ samples. To search for periods from $P _{\mathrm{min}}$ to $P _{\mathrm{max}}$, the time series is folded into $p \in [p _{\mathrm{min}}, p _{\mathrm{max}}]$ bins, after downsampling it by geometrically increasing factors $f = f _{0} r^{i}$, where $f _{0} = P _{\mathrm{min}} / (\tau p _{\mathrm{min}})$ and $r = (p _{\mathrm{max}} + 1) / p _{\mathrm{min}}$. Each folded profile is then matched with boxcars of $w$ bins, for widths from one bin to a duty cycle of $\delta _{\mathrm{max}}$. The template has height $h$ on the pulse and $-b$ elsewhere, with zero mean and unit norm:
 
 $$h = \sqrt{\frac{p - w}{p w}}, \qquad b = \frac{w h}{p - w}, \qquad \mathrm{S/N} = \frac{(h + b) \Delta _{\mathrm{max}} - b \Sigma}{\sigma _{w}},$$
 

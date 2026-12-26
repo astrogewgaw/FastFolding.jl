@@ -110,16 +110,25 @@ function ffa(x::AbstractVector, p::Integer)
 end
 
 """
+    trialperiod(m, p, s)
+
+The trial period, in samples, of row `s ∈ 0:m-1` of an FFA transform of `m` periods of `p`
+bins: `p² / (p - s / (m - 1))`, or just `p` for a single period (`m = 1`).
+"""
+trialperiod(m, p, s) = m == 1 ? float(p) : p^2 / (p - s / (m - 1))
+
+"""
     ffaprd(m, p, τ = 1)
 
 The trial periods of an FFA transform of `m` periods of `p` bins each, with a sampling time
-`τ`: `P(s) = τ p² / (p - s / (m - 1))`, for `s ∈ 0:m-1`.
+`τ`: `P(s) = τ p² / (p - s / (m - 1))`, for `s ∈ 0:m-1`. A single period (`m = 1`) has the
+one trial period `τ p`.
 """
 function ffaprd(m::Integer, p::Integer, τ::Real = 1)
-    m ≥ 2 || throw(ArgumentError("need m ≥ 2 periods, got $m."))
+    m ≥ 1 || throw(ArgumentError("need m ≥ 1 periods, got $m."))
     p ≥ 2 || throw(ArgumentError("need p ≥ 2 bins, got $p."))
     τ > 0 || throw(ArgumentError("τ = $τ must be > 0."))
-    return [τ * p^2 / (p - s / (m - 1)) for s in 0:(m - 1)]
+    return [τ * trialperiod(m, p, s) for s in 0:(m - 1)]
 end
 
 """
